@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bubble Sort Simulator</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #eef4ff, #f8faff);
+    color: #17233c; display: flex; justify-content: center; padding: 32px 16px;
+  }
+  .app {
+    width: min(900px, 100%); background: white; border-radius: 20px;
+    padding: 28px; box-shadow: 0 14px 40px rgba(29, 61, 120, .12);
+  }
+  h1 { margin: 0 0 8px; color: #174ea6; text-align: center; }
+  .subtitle { text-align: center; color: #61708a; margin: 0 0 26px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  input {
+    width: min(330px, 100%); padding: 12px 14px; border: 1px solid #cbd5e1;
+    border-radius: 10px; font-size: 15px;
+  }
+  button {
+    border: 0; border-radius: 10px; padding: 12px 17px; cursor: pointer;
+    font-size: 14px; font-weight: 700; color: white; background: #2563eb;
+  }
+  button:hover { filter: brightness(.94); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .secondary { background: #64748b; }
+  .green { background: #15966a; }
+  .stage {
+    min-height: 235px; margin: 26px 0 18px; padding: 22px 14px;
+    border: 1px solid #dce6f5; border-radius: 16px; background: #f8fbff;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .bars {
+    height: 175px; display: flex; align-items: flex-end; justify-content: center;
+    gap: 10px; overflow-x: auto; padding: 0 4px;
+  }
+  .bar {
+    min-width: 42px; flex: 1; max-width: 82px; border-radius: 9px 9px 4px 4px;
+    background: #60a5fa; color: #102a50; display: flex; align-items: flex-start;
+    justify-content: center; padding-top: 8px; font-weight: 800; transition: height .25s, background .2s;
+    box-shadow: 0 3px 8px rgba(37, 99, 235, .12);
+  }
+  .bar.compare { background: #fbbf24; }
+  .bar.swap { background: #f87171; }
+  .bar.sorted { background: #34d399; }
+  .status {
+    text-align: center; min-height: 48px; padding: 13px; border-radius: 10px;
+    background: #eff6ff; color: #1e40af; font-weight: 700; margin-bottom: 18px;
+  }
+  .stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .stat { background: #f1f5f9; padding: 12px 18px; border-radius: 10px; color: #475569; }
+  .stat strong { color: #17233c; }
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 20px; color: #64748b; font-size: 13px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; }
+  .explain { margin-top: 25px; padding: 18px; background: #f8fafc; border-radius: 12px; line-height: 1.6; }
+  .explain h2 { margin: 0 0 8px; font-size: 18px; color: #174ea6; }
+  @media (max-width: 520px) {
+    .app { padding: 20px 14px; }
+    .bars { gap: 5px; }
+    .bar { min-width: 28px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Bubble Sort Simulator</h1>
+  <p class="subtitle">Watch how adjacent elements are compared and swapped to sort an array.</p>
+
+  <div class="toolbar">
+    <input id="numbers" value="5, 3, 8, 2, 1" aria-label="Numbers to sort" placeholder="Enter numbers separated by commas">
+    <button id="loadBtn">Load Array</button>
+    <button id="stepBtn" class="green">Next Step</button>
+    <button id="autoBtn">Auto Sort</button>
+    <button id="resetBtn" class="secondary">Reset</button>
+  </div>
+
+  <section class="stage" aria-label="Array visualization">
+    <div id="bars" class="bars"></div>
+  </section>
+  <div id="status" class="status" aria-live="polite">Press “Next Step” to begin comparing adjacent elements.</div>
+
+  <div class="stats">
+    <div class="stat">Comparisons: <strong id="comparisons">0</strong></div>
+    <div class="stat">Swaps: <strong id="swaps">0</strong></div>
+    <div class="stat">Pass: <strong id="pass">1</strong></div>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#60a5fa"></i>Unsorted</span>
+    <span><i class="dot" style="background:#fbbf24"></i>Comparing</span>
+    <span><i class="dot" style="background:#f87171"></i>Swapping</span>
+    <span><i class="dot" style="background:#34d399"></i>Sorted</span>
+  </div>
+
+  <div class="explain">
+    <h2>How Bubble Sort works</h2>
+    1. Compare two neighbouring numbers.<br>
+    2. If the left number is greater, swap their positions.<br>
+    3. Continue through the array. At the end of each pass, the largest unsorted number reaches its correct position.<br>
+    4. Repeat until the whole array is sorted.
+    <p><strong>Time complexity:</strong> Best case O(n) with early stopping; average and worst case O(n²).</p>
+  </div>
+</main>
+
+<script>
+const input = document.getElementById('numbers');
+const bars = document.getElementById('bars');
+const statusBox = document.getElementById('status');
+const comparisonsEl = document.getElementById('comparisons');
+const swapsEl = document.getElementById('swaps');
+const passEl = document.getElementById('pass');
+const stepBtn = document.getElementById('stepBtn');
+const autoBtn = document.getElementById('autoBtn');
+
+let original = [5, 3, 8, 2, 1];
+let arr = [...original];
+let i = 0, j = 0, comparisons = 0, swaps = 0, pass = 1;
+let sortedFrom = arr.length;
+let finished = false;
+let timer = null;
+let highlight = [];
+
+function render() {
+  bars.innerHTML = '';
+  const max = Math.max(...arr.map(Math.abs), 1);
+  arr.forEach((value, index) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    if (index >= sortedFrom) bar.classList.add('sorted');
+    if (highlight.includes(index)) bar.classList.add('compare');
+    bar.style.height = Math.max(12, Math.abs(value) / max * 155) + 'px';
+    bar.textContent = value;
+    bars.appendChild(bar);
+  });
+  comparisonsEl.textContent = comparisons;
+  swapsEl.textContent = swaps;
+  passEl.textContent = finished ? Math.max(1, pass - 1) : pass;
+  stepBtn.disabled = finished;
+  autoBtn.disabled = finished;
+}
+
+function stopAuto() {
+  if (timer) clearInterval(timer);
+  timer = null;
+  autoBtn.textContent = 'Auto Sort';
+}
+
+function nextStep() {
+  if (finished) return;
+  if (arr.length < 2) {
+    finished = true;
+    statusBox.textContent = 'The array is already sorted!';
+    render();
+    return;
+  }
+
+  if (j >= arr.length - pass) {
+    sortedFrom = arr.length - pass;
+    pass++;
+    j = 0;
+    i = 0;
+    if (pass > arr.length - 1) {
+      finished = true;
+      highlight = [];
+      statusBox.textContent = '🎉 Sorting complete! All numbers are in ascending order.';
+      render();
+      return;
+    }
+    statusBox.textContent = 'Pass completed. The largest unsorted number is now in its correct position.';
+    highlight = [];
+    render();
+    return;
+  }
+
+  const left = j, right = j + 1;
+  comparisons++;
+  highlight = [left, right];
+
+  if (arr[left] > arr[right]) {
+    [arr[left], arr[right]] = [arr[right], arr[left]];
+    swaps++;
+    statusBox.textContent = `Compare ${arr[right]} and ${arr[left]}: swap them because the left number was greater.`;
+  } else {
+    statusBox.textContent = `Compare ${arr[left]} and ${arr[right]}: no swap needed.`;
+  }
+  j++;
+  render();
+}
+
+function loadArray() {
+  stopAuto();
+  const values = input.value.split(',').map(v => Number(v.trim()));
+  if (!values.length || values.some(v => !Number.isFinite(v)) || values.length > 12) {
+    statusBox.textContent = 'Please enter 2–12 valid numbers separated by commas.';
+    return;
+  }
+  original = values;
+  reset();
+}
+
+function reset() {
+  stopAuto();
+  arr = [...original];
+  i = 0; j = 0; comparisons = 0; swaps = 0; pass = 1;
+  sortedFrom = arr.length;
+  finished = false;
+  highlight = [];
+  statusBox.textContent = 'Array reset. Press “Next Step” to begin comparing adjacent elements.';
+  render();
+}
+
+stepBtn.addEventListener('click', nextStep);
+document.getElementById('loadBtn').addEventListener('click', loadArray);
+document.getElementById('resetBtn').addEventListener('click', reset);
+autoBtn.addEventListener('click', () => {
+  if (timer) { stopAuto(); return; }
+  autoBtn.textContent = 'Pause';
+  timer = setInterval(() => {
+    nextStep();
+    if (finished) stopAuto();
+  }, 850);
+});
+
+render();
+</script>
+</body>
+</html>
